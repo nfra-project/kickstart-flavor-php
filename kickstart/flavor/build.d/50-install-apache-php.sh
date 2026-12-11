@@ -34,12 +34,15 @@ sudo apt install -y ripgrep fd-find
 
 pi install npm:pi-smart-fetch
 pi install npm:@apmantza/greedysearch-pi
+pi install npm:pi-web-access
 pi install npm:@juicesharp/rpiv-ask-user-question
 ##cp /root/flavor/000-default.conf /etc/apache2/sites-available/
 
 ## Set default model and trust
 sudo -u user -H sh -c '
+  set -e
   mkdir -p "$HOME/.pi/agent"
+
   printf "%s\n" \
     "{" \
     "  \"defaultProvider\": \"openai\"," \
@@ -47,7 +50,14 @@ sudo -u user -H sh -c '
     "  \"defaultThinkingLevel\": \"low\"," \
     "  \"defaultProjectTrust\": \"always\"" \
     "}" > "$HOME/.pi/agent/settings.json"
+
+  printf "%s\n" \
+    "{" \
+    "  \"provider\": \"openai\"" \
+    "}" > "$HOME/.pi/agent/web-search.json"
 '
+
+
 
 # Allow access to composer global install scripts
 echo 'export PATH="$PATH:$WORKDIR/vendor/bin:/home/user/.config/composer/vendor/bin:$WORKDIR/node_modules/.bin:"' >> /etc/kick_bashrc.d/path

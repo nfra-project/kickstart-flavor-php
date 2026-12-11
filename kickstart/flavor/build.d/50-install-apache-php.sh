@@ -32,10 +32,7 @@ npm install -g @earendil-works/pi-coding-agent
 # Install Tools for pi
 sudo apt install -y ripgrep fd-find
 
-pi install npm:pi-smart-fetch
-pi install npm:@apmantza/greedysearch-pi
-pi install npm:pi-web-access
-pi install npm:@juicesharp/rpiv-ask-user-question
+npm install -g --prefix /usr --legacy-peer-deps pi-web-access
 ##cp /root/flavor/000-default.conf /etc/apache2/sites-available/
 
 ## Set default model and trust
@@ -48,12 +45,16 @@ sudo -u user -H sh -c '
     "  \"defaultProvider\": \"openai\"," \
     "  \"defaultModel\": \"gpt-6.2-sol\"," \
     "  \"defaultThinkingLevel\": \"low\"," \
-    "  \"defaultProjectTrust\": \"always\"" \
+    "  \"defaultProjectTrust\": \"always\"," \
+    "  \"packages\": [" \
+    "    \"/usr/lib/node_modules/pi-web-access\"" \
+    "  ]" \
     "}" > "$HOME/.pi/agent/settings.json"
 
   printf "%s\n" \
     "{" \
-    "  \"provider\": \"openai\"" \
+    "  \"provider\": \"openai\"," \
+    "  \"toolActivation\": \"eager\"" \
     "}" > "$HOME/.pi/agent/web-search.json"
 '
 

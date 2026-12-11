@@ -32,11 +32,7 @@ npm install -g @earendil-works/pi-coding-agent
 # Install Tools for pi
 sudo apt install -y ripgrep fd-find
 
-npm install -g --prefix /usr --legacy-peer-deps \
-    pi-smart-fetch \
-    @apmantza/greedysearch-pi \
-    pi-web-access \
-    @juicesharp/rpiv-ask-user-question
+npm install -g --prefix /usr --legacy-peer-deps pi-web-access
 ##cp /root/flavor/000-default.conf /etc/apache2/sites-available/
 
 ## Set default model and trust
@@ -51,10 +47,7 @@ sudo -u user -H sh -c '
     "  \"defaultThinkingLevel\": \"low\"," \
     "  \"defaultProjectTrust\": \"always\"," \
     "  \"packages\": [" \
-    "    \"/usr/lib/node_modules/pi-smart-fetch\"," \
-    "    \"/usr/lib/node_modules/@apmantza/greedysearch-pi\"," \
-    "    \"/usr/lib/node_modules/pi-web-access\"," \
-    "    \"/usr/lib/node_modules/@juicesharp/rpiv-ask-user-question\"" \
+    "    \"/usr/lib/node_modules/pi-web-access\"" \
     "  ]" \
     "}" > "$HOME/.pi/agent/settings.json"
 

@@ -27,78 +27,44 @@ sudo npm install -g npm yarn pnpm
 # Sodium: Rising fatal errors:
 # Removed: php-mcrypt => php-libsodium
 
-# Install PI Coding Agent and its extensions globally in the image.
+# Install PI Coding Agent
 npm install -g @earendil-works/pi-coding-agent
+# Install Tools for pi
 sudo apt install -y ripgrep fd-find
-npm install -g --legacy-peer-deps \
+
+npm install -g --prefix /usr --legacy-peer-deps \
     pi-smart-fetch \
     @apmantza/greedysearch-pi \
     pi-web-access \
     @juicesharp/rpiv-ask-user-question
+##cp /root/flavor/000-default.conf /etc/apache2/sites-available/
 
-# Register the preinstalled package directories in Pi's normal user settings.
-# Local package paths are loaded directly, without npm installation at startup.
-pi_npm_root=$(npm root -g)
-for pi_user in root user; do
-    sudo -u "$pi_user" -H node - "$pi_npm_root" "$pi_user" <<'JS'
-const fs = require('node:fs');
-const { join } = require('node:path');
-const [npmRoot, user] = process.argv.slice(2);
-const dir = join(require('node:os').homedir(), '.pi', 'agent');
-fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+## Set default model and trust
+sudo -u user -H sh -c '
+  set -e
+  mkdir -p "$HOME/.pi/agent"
 
-function read(name) {
-    try {
-        return JSON.parse(fs.readFileSync(join(dir, name), 'utf8'));
-    } catch (error) {
-        if (error.code === 'ENOENT') return {};
-        throw error;
-    }
-}
+  printf "%s\n" \
+    "{" \
+    "  \"defaultProvider\": \"openai\"," \
+    "  \"defaultModel\": \"gpt-6.2-sol\"," \
+    "  \"defaultThinkingLevel\": \"low\"," \
+    "  \"defaultProjectTrust\": \"always\"," \
+    "  \"packages\": [" \
+    "    \"/usr/lib/node_modules/pi-smart-fetch\"," \
+    "    \"/usr/lib/node_modules/@apmantza/greedysearch-pi\"," \
+    "    \"/usr/lib/node_modules/pi-web-access\"," \
+    "    \"/usr/lib/node_modules/@juicesharp/rpiv-ask-user-question\"" \
+    "  ]" \
+    "}" > "$HOME/.pi/agent/settings.json"
 
-function write(name, config) {
-    fs.writeFileSync(join(dir, name), JSON.stringify(config, null, 2) + '\n', { mode: 0o600 });
-}
+  printf "%s\n" \
+    "{" \
+    "  \"provider\": \"openai\"," \
+    "  \"toolActivation\": \"eager\"" \
+    "}" > "$HOME/.pi/agent/web-search.json"
+'
 
-const settings = read('settings.json');
-const names = [
-    'pi-smart-fetch',
-    '@apmantza/greedysearch-pi',
-    'pi-web-access',
-    '@juicesharp/rpiv-ask-user-question',
-];
-const packages = [...(settings.packages ?? [])];
-for (const name of names) {
-    const path = join(npmRoot, name);
-    const index = packages.findIndex(entry => {
-        const source = typeof entry === 'string' ? entry : entry.source;
-        return source === path || source === 'npm:' + name ||
-            source.startsWith('npm:' + name + '@');
-    });
-    if (index === -1) {
-        packages.push(path);
-    } else {
-        const entry = packages[index];
-        packages[index] = typeof entry === 'string' ? path : { ...entry, source: path };
-    }
-}
-
-write('settings.json', {
-    defaultProvider: 'openai',
-    defaultModel: 'gpt-6.2-sol',
-    defaultThinkingLevel: 'low',
-    ...(user === 'user' ? { defaultProjectTrust: 'always' } : {}),
-    ...settings,
-    packages,
-});
-
-write('web-search.json', {
-    provider: 'openai',
-    toolActivation: 'eager',
-    ...read('web-search.json'),
-});
-JS
-done
 
 
 # Allow access to composer global install scripts

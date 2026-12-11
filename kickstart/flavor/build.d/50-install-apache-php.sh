@@ -27,37 +27,59 @@ sudo npm install -g npm yarn pnpm
 # Sodium: Rising fatal errors:
 # Removed: php-mcrypt => php-libsodium
 
-# Install PI Coding Agent
-npm install -g @earendil-works/pi-coding-agent
-# Install Tools for pi
+# Install Pi and its image-managed extensions outside the mounted home directories.
+npm install -g --prefix /usr --legacy-peer-deps \
+    @earendil-works/pi-coding-agent \
+    pi-smart-fetch \
+    @apmantza/greedysearch-pi \
+    pi-web-access \
+    @juicesharp/rpiv-ask-user-question
 sudo apt install -y ripgrep fd-find
 
-pi install npm:pi-smart-fetch
-pi install npm:@apmantza/greedysearch-pi
-pi install npm:pi-web-access
-pi install npm:@juicesharp/rpiv-ask-user-question
-##cp /root/flavor/000-default.conf /etc/apache2/sites-available/
+# npm installs the real CLI at /usr/bin/pi. The launcher prepares the current
+# user's settings after any home mount, without installing packages at runtime.
+install -m 755 /kickstart/flavor/pi-launcher.sh /usr/local/bin/pi
 
-## Set default model and trust
-sudo -u user -H sh -c '
-  set -e
-  mkdir -p "$HOME/.pi/agent"
+# Smoke test with a fresh agent directory, as the runtime user and without a
+# network/model request. Fail the image build if web_search is not active.
+pi_test_dir=$(mktemp -d)
+chown user "$pi_test_dir"
+sudo -u user -H env PI_CODING_AGENT_DIR="$pi_test_dir" PI_OFFLINE=1 /usr/local/bin/pi list
+sudo -u user -H env PI_CODING_AGENT_DIR="$pi_test_dir" PI_OFFLINE=1 \
+    node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import {
+    createAgentSession, SessionManager,
+} from '/usr/lib/node_modules/@earendil-works/pi-coding-agent/dist/index.js';
 
-  printf "%s\n" \
-    "{" \
-    "  \"defaultProvider\": \"openai\"," \
-    "  \"defaultModel\": \"gpt-6.2-sol\"," \
-    "  \"defaultThinkingLevel\": \"low\"," \
-    "  \"defaultProjectTrust\": \"always\"" \
-    "}" > "$HOME/.pi/agent/settings.json"
+const dir = process.env.PI_CODING_AGENT_DIR;
+const settings = JSON.parse(readFileSync(join(dir, 'settings.json'), 'utf8'));
+assert.equal(settings.packages.length, 4);
+for (const source of settings.packages) {
+    assert.ok(source.startsWith('/usr/lib/node_modules/'), source);
+    readFileSync(join(source, 'package.json'), 'utf8');
+}
+const web = JSON.parse(readFileSync(join(dir, 'web-search.json'), 'utf8'));
+assert.equal(web.provider, 'openai');
+assert.equal(web.toolActivation, 'eager');
 
-  printf "%s\n" \
-    "{" \
-    "  \"provider\": \"openai\"" \
-    "}" > "$HOME/.pi/agent/web-search.json"
-'
-
-
+const { session, extensionsResult } = await createAgentSession({
+    cwd: dir,
+    agentDir: dir,
+    sessionManager: SessionManager.inMemory(),
+});
+try {
+    assert.deepEqual(extensionsResult.errors, []);
+    await session.bindExtensions({});
+    assert.ok(session.getActiveToolNames().includes('web_search'),
+        'pi-web-access: web_search is not active');
+} finally {
+    session.dispose();
+}
+JS
+rm -rf -- "$pi_test_dir"
 
 # Allow access to composer global install scripts
 echo 'export PATH="$PATH:$WORKDIR/vendor/bin:/home/user/.config/composer/vendor/bin:$WORKDIR/node_modules/.bin:"' >> /etc/kick_bashrc.d/path

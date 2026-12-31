@@ -29,6 +29,7 @@ Document Index:
 | 8.1b      | Ubuntu 23.04                    | release/8.1b  | 1.5      | [Readme](https://github.com/nfra-project/kickstart-flavor-php/release/8.1b)  |
 | 8.3       | Ubuntu 24.04                    | release/8.3   | 1.5      | [Readme](https://github.com/nfra-project/kickstart-flavor-php/release/8.3)   |
 | 8.4       | Ubuntu 26.04                    | release/8.4   | 1.5      | [Readme](https://github.com/nfra-project/kickstart-flavor-php/release/8.3)   |
+| 8.5       | Ubuntu 26.04                    | release/8.5   | 1.9.0    | [Readme](https://github.com/nfra-project/kickstart-flavor-php/tree/release/8.5) |
 | unstable  | Ubuntu 26.04 (master), PHP8, PI | master        | unstable | [Readme](https://github.com/nfra-project/kickstart-flavor-php/)              |
 
 
